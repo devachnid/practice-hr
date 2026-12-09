@@ -451,6 +451,7 @@ class PatternDayInline(TabularInline):
     fields = ("weekday", "am_units", "pm_units")
     verbose_name = "Day"
     verbose_name_plural = "Days of the week"
+    show_title = False  # the row is its weekday; "PatternDay object (8)" says nothing
     template_before = "people/admin/pattern_days_help.html"
 
     def get_extra(self, request, obj=None, **kwargs):
