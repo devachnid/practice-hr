@@ -253,7 +253,7 @@ one, or leave they book ahead will cost nothing.
 
 1. Under **People**, open **Employments** and open their employment. Under **Working patterns**, choose **Add a working pattern**. (Or open **Working patterns** under **People** and choose **+**; you then choose the **Employment** yourself.)
 2. Give the **Effective from** date (their start date). The **Employment** is already chosen.
-3. Add a row for each day they work: **Weekday** is a number, 0 for Monday up to 6 for Sunday. Give the morning in **Am units** and the afternoon in **Pm units**. Leave out days they do not work.
+3. The week is laid out for you, Monday to Sunday. For each day they work, give what they work before lunch in **Morning** and after lunch in **Afternoon**: in hours for staff on hours (3.75 and 3.75 for a 7½ hour day), in sessions for a GP (1 and 1 for a full day). Leave days they do not work at 0 and 0.
 4. Choose **Save**. Started from their employment, you are taken back to it.
 
 What you will see: if the week does not add up to their contract, a warning
