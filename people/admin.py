@@ -8,6 +8,7 @@ from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.forms.models import BaseInlineFormSet
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import path, reverse
@@ -21,6 +22,7 @@ from accounts.admin_messages import report_send
 from accounts.mail import send_password_link
 from accounts.services import logins
 from people import admin_forms
+from people.models.pattern import WEEKDAYS
 from people.models import (AuditEntry, Contract, ContractLeaveStep, ContractType, ContractTypeLeaveStep,
                            EmergencyContact, Employee, Employment, PatternDay, PayRecord, Position,
                            PositionTitle, Team, WorkingPattern)
@@ -432,10 +434,27 @@ class ContractInline(TabularInline):
                            reverse("admin:people_contract_change", args=[obj.pk]))
 
 
+class PatternDayFormSet(BaseInlineFormSet):
+    """A new pattern opens with the week laid out, Monday to Sunday, so
+    only the amounts need typing. A row left at 0 and 0 is a day off."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk is None:
+            self.initial_extra = [{"weekday": day} for day, _ in WEEKDAYS]
+
+
 class PatternDayInline(TabularInline):
     model = PatternDay
+    formset = PatternDayFormSet
     extra = 0
     fields = ("weekday", "am_units", "pm_units")
+    verbose_name = "Day"
+    verbose_name_plural = "Days of the week"
+    template_before = "people/admin/pattern_days_help.html"
+
+    def get_extra(self, request, obj=None, **kwargs):
+        return 0 if obj else len(WEEKDAYS)
 
 
 class WorkingPatternInline(StackedInline):

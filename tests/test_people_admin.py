@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from people.models import AuditEntry, EmergencyContact, PayRecord, WorkingPattern
 from people.services import titles
-from tests.factories import make_employee, make_employment, make_position, make_team
+from tests.factories import make_employee, make_employment, make_pattern, make_position, make_team
 
 
 def test_changelists_render(admin_client):
@@ -382,3 +382,34 @@ def test_save_and_add_another_from_the_employment_page_keeps_the_employment(admi
                           _pattern_post(emp, _addanother="1"))
     assert r.status_code == 302 and r["Location"].startswith("/admin/people/workingpattern/add/")
     assert f"employment={emp.pk}" in r["Location"]
+
+
+def test_a_new_pattern_opens_with_the_week_laid_out_by_name(admin_client, hr_admin):
+    html = admin_client.get("/admin/people/workingpattern/add/").content.decode()
+    assert 'name="days-TOTAL_FORMS" value="7"' in html
+    for row, name in enumerate(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]):
+        assert f'<option value="{row}" selected>{name}</option>' in html
+    assert "Morning" in html and "Afternoon" in html
+    assert "Am units" not in html and "Pm units" not in html
+
+
+def test_days_left_untouched_on_a_new_pattern_are_days_off(admin_client, hr_admin):
+    emp = make_employment()
+    data = {"employment": emp.pk, "effective_from": str(emp.start_date), "cycle_weeks": 1,
+            "days-TOTAL_FORMS": 7, "days-INITIAL_FORMS": 0, "days-MIN_NUM_FORMS": 0, "days-MAX_NUM_FORMS": 1000}
+    for day in range(7):
+        worked = day in (1, 2)
+        data |= {f"days-{day}-weekday": day, f"days-{day}-am_units": "1" if worked else "0",
+                 f"days-{day}-pm_units": "1" if worked else "0"}
+    r = admin_client.post("/admin/people/workingpattern/add/", data)
+    assert r.status_code == 302
+    pattern = WorkingPattern.objects.get(employment=emp)
+    assert {d.weekday: (d.am_units, d.pm_units) for d in pattern.days.all()} == {
+        day: ((Decimal("1"), Decimal("1")) if day in (1, 2) else (Decimal("0"), Decimal("0"))) for day in range(7)}
+
+
+def test_an_existing_pattern_shows_its_days_by_name_without_spare_rows(admin_client, hr_admin):
+    pattern = make_pattern(make_employment())
+    html = admin_client.get(f"/admin/people/workingpattern/{pattern.pk}/change/").content.decode()
+    assert 'name="days-TOTAL_FORMS" value="7"' in html
+    assert '<option value="6" selected>Sunday</option>' in html

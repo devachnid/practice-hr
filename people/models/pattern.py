@@ -20,12 +20,23 @@ class WorkingPattern(models.Model):
         return f"Pattern from {self.effective_from:%d %b %Y}"
 
 
+WEEKDAYS = [(0, "Monday"), (1, "Tuesday"), (2, "Wednesday"), (3, "Thursday"),
+            (4, "Friday"), (5, "Saturday"), (6, "Sunday")]
+
+
 class PatternDay(models.Model):
     pattern = models.ForeignKey(WorkingPattern, on_delete=models.CASCADE, related_name="days")
-    weekday = models.PositiveSmallIntegerField(validators=[MinValueValidator(0), MaxValueValidator(6)])
+    weekday = models.PositiveSmallIntegerField(
+        choices=WEEKDAYS, validators=[MinValueValidator(0), MaxValueValidator(6)])
     week_in_cycle = models.PositiveSmallIntegerField(default=0)
-    am_units = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-    pm_units = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    am_units = models.DecimalField(
+        "Morning", max_digits=5, decimal_places=2, default=0,
+        help_text="What they work before lunch, in the contract's unit: hours (3.75), "
+                  "or sessions for a GP (1 for a morning session). 0 if they are not in.")
+    pm_units = models.DecimalField(
+        "Afternoon", max_digits=5, decimal_places=2, default=0,
+        help_text="What they work after lunch, in the same unit. A half day of leave "
+                  "costs the half taken, so split the day as it is really worked.")
 
     class Meta:
         ordering = ["week_in_cycle", "weekday"]

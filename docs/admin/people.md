@@ -441,10 +441,14 @@ version per employment per date. Add a new version rather than editing an
 old one when a pattern changes — the old version stays exactly as it was
 for any day before the new one takes effect.
 
-### Days (AM units / PM units)
+### Days (Morning / Afternoon)
 
-One row per weekday (Monday to Sunday), each with an AM and a PM figure in
-the employment's contracted unit (sessions or hours). Saving replaces the
+One row per weekday, chosen by name; a new pattern opens with Monday to
+Sunday already laid out. **Morning** is what the person works before lunch
+and **Afternoon** what they work after it, in the employment's contracted
+unit: hours (3.75 and 3.75 for a 7½ hour day) or sessions (1 and 1 for a
+GP's full day). A day off is 0 and 0. The split matters because a half day
+of leave costs the half taken. Saving replaces the
 whole set of days for that version at once — it is the version's complete
 week, not an incremental edit.
 
