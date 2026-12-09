@@ -413,3 +413,4 @@ def test_an_existing_pattern_shows_its_days_by_name_without_spare_rows(admin_cli
     html = admin_client.get(f"/admin/people/workingpattern/{pattern.pk}/change/").content.decode()
     assert 'name="days-TOTAL_FORMS" value="7"' in html
     assert '<option value="6" selected>Sunday</option>' in html
+    assert "PatternDay object" not in html
