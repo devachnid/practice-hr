@@ -9,14 +9,16 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.forms.models import BaseInlineFormSet, construct_instance
 
-from unfold.widgets import UnfoldAdminSelectWidget, UnfoldBooleanSwitchWidget
+from unfold.widgets import (UnfoldAdminDecimalFieldWidget, UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget,
+                            UnfoldBooleanSwitchWidget)
 
 from accounts.services import logins
 from people import ni
-from people.models import Contract, ContractType, Employee, Employment, Position
+from people.models import Contract, ContractType, Employee, Employment, Position, PositionTitle, Team
 from people.services import contracts, employments, leave_terms, positions
 
-ONLY_END = "Existing positions and contracts only end; add a new row for a change."
+ONLY_END = ("Existing positions and contracts only end; add a new row for a change. If the row was entered "
+            "wrongly, use Correct a mistake beside it.")
 
 
 def add_error(form, error):
@@ -259,3 +261,42 @@ class ContractTermsForm(forms.ModelForm):
         if data.get("leave_terms") == Contract.LeaveTerms.OWN and data.get("leave_base") is None:
             self.add_error("leave_base", "Own terms need a figure.")
         return data
+
+
+class CorrectionForm(forms.Form):
+    """The Correct a mistake page of a position or a contract
+    (EmploymentAdmin.correct_position, correct_contract). The tick is what
+    makes it a deliberate correction: a change that happened on a date is an
+    end and a new row, and this rewrites the row for its whole length."""
+    confirm = forms.BooleanField(
+        required=False, widget=UnfoldBooleanSwitchWidget, label="This corrects a mistake in what was entered",
+        help_text="For a change that happened on a date (a new team, new hours), go back, end this row and "
+                  "add a new one instead.")
+
+    def clean_confirm(self):
+        if not self.cleaned_data.get("confirm"):
+            raise ValidationError("Tick this to confirm you are correcting a mistake.")
+        return True
+
+    def refuse(self, error):
+        """Put a service's ValidationError beside the field it names."""
+        for name, messages in (error.message_dict.items() if hasattr(error, "error_dict") else [(None, error.messages)]):
+            for message in messages:
+                self.add_error(name if name in self.fields else None, message)
+
+
+class PositionCorrectionForm(CorrectionForm):
+    title = forms.ModelChoiceField(PositionTitle.objects.all(), widget=UnfoldAdminSelectWidget, label="Job title")
+    team = forms.ModelChoiceField(Team.objects.all(), widget=UnfoldAdminSelectWidget)
+    line_manager = forms.ModelChoiceField(Employee.objects.all(), required=False, widget=UnfoldAdminSelectWidget,
+                                          empty_label="Nobody")
+    field_order = ["title", "team", "line_manager", "confirm"]
+
+
+class ContractCorrectionForm(CorrectionForm):
+    contract_type = forms.ModelChoiceField(ContractType.objects.all(), widget=UnfoldAdminSelectWidget)
+    weekly_amount = forms.DecimalField(max_digits=5, decimal_places=2, widget=UnfoldAdminDecimalFieldWidget,
+                                       help_text="Hours a week, or sessions a week for a sessions type.")
+    basis = forms.ChoiceField(choices=Contract.Basis.choices, widget=UnfoldAdminSelectWidget)
+    notes = forms.CharField(max_length=200, required=False, widget=UnfoldAdminTextInputWidget)
+    field_order = ["contract_type", "weekly_amount", "basis", "notes", "confirm"]

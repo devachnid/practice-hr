@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from people.models import Contract
-from people.services import audit
+from people.services import audit, leave_terms
 
 
 def active_on(employment, day):
@@ -80,3 +80,48 @@ def end(actor, contract, to_date):
     contract.save()
     audit.record(actor, contract, {"to_date": (before, to_date)})
     return contract
+
+
+FIELDS = ("contract_type", "weekly_amount", "basis", "notes")       # what correct() can put right
+
+
+def check_correct(contract, contract_type, weekly_amount, basis, notes):
+    """correct()'s rules, without writing: raises ValidationError keyed by
+    the field at fault."""
+    stored = Contract.objects.select_related("contract_type").get(pk=contract.pk)
+    if _unit_clash(stored.employment, contract_type, stored.from_date, stored.to_date, exclude_pk=stored.pk):
+        raise ValidationError({"contract_type": UNIT_CLASH})
+    if contract_type.unit != stored.contract_type.unit and stored.leave_terms == Contract.LeaveTerms.OWN:
+        raise ValidationError({"contract_type": (
+            f"This contract has its own leave terms, counted in {leave_terms.unit_word(stored.contract_type.unit)}. "
+            "Put it on the usual terms first (Change leave terms), then correct the type.")})
+    if basis == Contract.Basis.FIXED_TERM and not stored.to_date:
+        raise ValidationError({"basis": "A fixed-term contract needs an end date. End it on the employment "
+                                        "page first."})
+    probe = Contract(contract_type=contract_type, weekly_amount=weekly_amount, basis=basis, notes=notes)
+    probe.clean_fields(exclude=[f.name for f in Contract._meta.fields if f.name not in FIELDS])
+
+
+@transaction.atomic
+def correct(actor, contract, contract_type, weekly_amount, basis, notes):
+    """Put right a contract that was entered wrongly: its type, weekly
+    amount, basis or notes, for the whole of its length. The dates do not
+    move, and its leave terms have their own page. Audited field by field
+    with the note CORRECTION; writes nothing when nothing differs."""
+    check_correct(contract, contract_type, weekly_amount, basis, notes)
+    new = {"contract_type": contract_type, "weekly_amount": weekly_amount, "basis": basis, "notes": notes}
+    changes = {name: (getattr(contract, name), value) for name, value in new.items()
+               if getattr(contract, name) != value}
+    if not changes:
+        return contract
+    for name, value in new.items():
+        setattr(contract, name, value)
+    contract.save(update_fields=list(FIELDS))
+    audit.record(actor, contract, {name: (_shown(a), _shown(b)) for name, (a, b) in changes.items()},
+                 note=audit.CORRECTION)
+    return contract
+
+
+def _shown(value):
+    """A value as the audit log reads it: an amount to two places, a type by name."""
+    return f"{value:.2f}" if isinstance(value, Decimal) else str(value)

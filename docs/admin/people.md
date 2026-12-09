@@ -12,7 +12,7 @@ row representing one spell of work. A returner gets a *new* Employment row;
 the old one, and everything under it, is left exactly as it was.
 
 **Positions, contracts and pay records only end.** None of them can be
-edited once saved except to set their end date, and a contract's [leave terms](#leave-terms) — see [Changing something](#changing-something)
+edited once saved except to set their end date, to change a contract's [leave terms](#leave-terms), and to [correct a mistake](#correcting-a-mistake) — see [Changing something](#changing-something)
 below. A change is a new row, not an edit to the old one, so the record
 always shows what was true on any past day, not just what is true now.
 
@@ -242,7 +242,9 @@ admin group instead of a named person. Two rules are enforced when saving:
 ### From date / To date
 
 The position's own dated span, independent of the employment's. **Existing
-positions only end** — see [Changing something](#changing-something).
+positions only end** — see [Changing something](#changing-something). A
+position entered wrongly is put right with **Correct a mistake** beside it
+([Correcting a mistake](#correcting-a-mistake)).
 
 ## Position title
 
@@ -357,7 +359,9 @@ same day to get the total — see above.
 ### From date / To date
 
 The contract's own dated span. Must fall inside the employment's own dates.
-**Existing contracts only end** — see [Changing something](#changing-something).
+**Existing contracts only end** — see [Changing something](#changing-something). A
+contract entered wrongly is put right with **Correct a mistake** beside it
+([Correcting a mistake](#correcting-a-mistake)).
 
 ### Notes
 
@@ -455,14 +459,51 @@ with its own start/end rules.
 
 **Existing Positions and Contracts only end.** The admin refuses to save
 any change to an existing row other than its `to_date` — "Existing
-positions and contracts only end; add a new row for a change." To change a
+positions and contracts only end; add a new row for a change. If the row
+was entered wrongly, use Correct a mistake beside it." To change a
 title, a team, a line manager, a contract type or an amount: end the old
 row with the day before the change, and add a new row starting the day of
 the change. This is what keeps the history honest — a title that changed on
 1 April shows as two rows, not one row that silently reads differently for
-dates before and after the edit. The one exception is a contract's leave
+dates before and after the edit. The two exceptions are a contract's leave
 terms, changed with **Change leave terms** on its own page (see
-[Leave terms](#leave-terms)).
+[Leave terms](#leave-terms)), and a row that was entered wrongly (next).
+
+### Correcting a mistake
+
+A row that was wrong from the day it was typed is not history, and ending
+it would record something that never happened. Each saved row in
+**Positions** and **Contracts** on the employment page has a **Correct a
+mistake** link in its **Entered wrongly?** column. It opens a page for that
+one row:
+
+| Row | What can be corrected | What cannot |
+|---|---|---|
+| Position | **Job title**, **Team**, **Line manager** | Its dates and **Primary** |
+| Contract | **Contract type**, **Weekly amount**, **Basis**, **Notes** | Its dates; its leave terms have [their own page](#leave-terms) |
+
+Tick **This corrects a mistake in what was entered** and choose **Save the
+correction**. Without the tick nothing is saved ("Tick this to confirm you
+are correcting a mistake."). What you save replaces what the row says for
+the whole of its dates, so use it only for a mistake: a change that
+happened on a date (a new team from 1 April, new hours) is still an end and
+a new row. A wrong **To date** is changed on the employment page as before.
+A wrong **From date** cannot be corrected: end the row on its first day and
+add a new one.
+
+The same rules hold as when the row was added. A position's line manager
+cannot be the person themselves or make the reporting line a loop. A
+contract cannot be moved into the other unit beside a concurrent contract,
+cannot become fixed-term without an end date, and cannot change unit (hours
+to sessions or back) while it has its own leave terms: put it on the usual
+terms first.
+
+Each corrected field is written to the [audit log](#audit-log) with its old
+and new value and the note "Correction of a mistake". A corrected job title
+or line manager is picked up by an untouched starter checklist, and by the
+registers the title needs, as if the position had been added that way. AMG
+Shift Central reads the corrected team, hours and contract type at its next
+sync and works the leave allowance out again from the corrected contract.
 
 **A refused row stops the whole save.** When a row breaks a rule — an
 overlapping spell, a second primary position, a contract in the other
@@ -470,7 +511,7 @@ unit, an edit to a row that only ends — the page comes back with the
 message beside that row and everything as it was typed, and nothing on the
 page is saved. Fix the row, or remove it, and save again.
 
-Employment itself is the one row besides a contract's leave terms that can be amended directly (its dates
+Employment itself is the one row that can be amended directly without either of those (its dates
 and continuous service date) rather than only ended, because it is not
 dated data hanging off itself the way Positions and Contracts are.
 

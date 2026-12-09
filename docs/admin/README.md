@@ -27,7 +27,9 @@ returner gets a new Employment row, never an edit to the old one — see
 **Positions, contracts and pay records only end.** Changing a title, a
 team, a contract's amount or a line manager is a new row plus an end date
 on the old one, never an edit in place — see
-[Changing something](people.md#changing-something).
+[Changing something](people.md#changing-something). A row that was entered
+wrongly is the exception: **Correct a mistake** beside it puts it right in
+place ([Correcting a mistake](people.md#correcting-a-mistake)).
 
 **Nothing is deleted.** There is no delete button anywhere in People or
 Login accounts, apart from the service steps of a contract type or a

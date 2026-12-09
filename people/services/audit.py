@@ -4,6 +4,9 @@ record() after a change and viewed() when a restricted section is shown."""
 from people.models import AuditEntry
 
 
+CORRECTION = "Correction of a mistake"      # the note on a position or contract put right in place
+
+
 def _label(obj):
     return f"{obj._meta.app_label}.{obj._meta.model_name}"
 
