@@ -441,14 +441,17 @@ class PatternDayInline(TabularInline):
 class WorkingPatternInline(StackedInline):
     """Read-only here: a pattern needs its days, which only the
     WorkingPattern page's PatternDayInline can set. Add and edit there;
-    this inline is for seeing what exists and following the link."""
+    this inline is for seeing what exists and following the links: each
+    version's own, and Add a working pattern (template_before), which
+    opens that page's form with this employment chosen."""
     model = WorkingPattern
     extra = 0
     fields = ("effective_from",)
     readonly_fields = ("effective_from",)
     show_change_link = True
     can_delete = False
-    verbose_name_plural = "Working pattern versions (add on the pattern page)"
+    verbose_name_plural = "Working patterns"
+    template_before = "people/admin/add_pattern.html"
 
     def has_add_permission(self, request, obj):
         return False
@@ -630,6 +633,16 @@ class WorkingPatternAdmin(ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    def response_add(self, request, obj, post_url_continue=None):
+        """Added from an employment's page (its Add a working pattern link
+        carries ?employment=), Save goes back there, where the versions are
+        listed together. The other two save buttons keep their meaning."""
+        response = super().response_add(request, obj, post_url_continue)
+        if ("_continue" in request.POST or "_addanother" in request.POST
+                or request.GET.get("employment") != str(obj.employment_id)):
+            return response
+        return HttpResponseRedirect(reverse("admin:people_employment_change", args=[obj.employment_id]))
 
     def save_formset(self, request, form, formset, change):
         from decimal import Decimal

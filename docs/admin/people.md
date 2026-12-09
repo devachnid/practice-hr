@@ -1,7 +1,6 @@
 # People
 
-**Where:** sidebar › People › Employees / Employments / Position titles / Teams / Contract types / Audit log.
-Working patterns are on the admin home page, under People.
+**Where:** sidebar › People › Employees / Employments / Working patterns / Position titles / Teams / Contract types / Audit log.
 
 ## The mental model
 
@@ -402,9 +401,36 @@ one alongside it.
 
 ## Working pattern
 
-`/admin/people/workingpattern/` — **not** the Employment page's Working
-pattern list, which only shows what exists and links here. **A new version
-is always made on this page, never on the Employment page.**
+`/admin/people/workingpattern/`, in the side menu under People. The
+Employment page lists the versions a spell has, each with a link here, and
+has **Add a working pattern**, which opens this page's form with the
+employment already chosen; **Save** then goes back to the employment. **A
+new version is always made on this page's form**, because a pattern needs
+its days and only this form has them.
+
+### What uses it
+
+- The person's own page shows the pattern in force today and its weekly total.
+- Saving one compares it with the contract (see
+  [The total-differs warning](#the-total-differs-warning)).
+- Where leave is held in Practice HR, it is what a day's leave costs and
+  what a bank holiday charges ([Absence](absence.md)).
+
+Where leave is held in AMG Shift Central, nothing is costed from it here,
+but **Shift Central reads it** with the person, every fifteen minutes
+([The read API](api.md#get-apiv1people)), and costs leave from it there:
+
+- **A GP's day of leave costs the pattern's sessions** for that weekday, at
+  4 h 10 min each. A GP with no pattern is costed from the sessions published
+  on the GP rota, which for leave booked ahead is nothing: give every GP one.
+- **Someone on hours** costs their shifts on Shift Central's rota. While a
+  week has no rota, a day costs the pattern's hours for that weekday; with no
+  pattern, an average day.
+
+A change here reaches Shift Central at its next sync and applies to leave
+booked after that; leave already booked keeps its cost. The person's profile
+in Shift Central (Pay & time off) shows the pattern it holds. The GP rota does
+not read patterns from here yet and keeps its own.
 
 ### Employment / Effective from
 

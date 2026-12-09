@@ -10,7 +10,8 @@
      {"id": 42, "contract_type": "Reception", "unit": "hours", "from": "2026-09-01", "to": null,
       "weekly_amount": "30.00", "full_time_weekly": "37.50",
       "leave": {"base": "22.00", "steps": [{"after_years": 1, "total": "23.00"}, {"after_years": 5, "total": "25.00"}]}}
-   ]},
+   ],
+   "patterns": []},
   {"id": 102, "first_name": "Alex", "last_name": "Morgan", "name": "Alex Morgan", "email": "alex@practice.example",
    "contract_type": "Partner", "unit": "sessions",
    "employment": {"start": "2019-04-01", "end": null},
@@ -19,6 +20,13 @@
      {"id": 43, "contract_type": "Partner", "unit": "sessions", "from": "2019-04-01", "to": null,
       "weekly_amount": "6.00", "full_time_weekly": "8.00",
       "leave": {"base": "8.00", "steps": []}}
+   ],
+   "patterns": [
+     {"effective_from": "2019-04-01", "days": [
+       {"weekday": 0, "am": "0.00", "pm": "0.00"}, {"weekday": 1, "am": "1.00", "pm": "1.00"},
+       {"weekday": 2, "am": "1.00", "pm": "1.00"}, {"weekday": 3, "am": "1.00", "pm": "1.00"},
+       {"weekday": 4, "am": "0.00", "pm": "0.00"}, {"weekday": 5, "am": "0.00", "pm": "0.00"},
+       {"weekday": 6, "am": "0.00", "pm": "0.00"}]}
    ]},
   {"id": 103, "first_name": "Jo", "last_name": "Okafor", "name": "Jo Okafor", "email": "jo@practice.example",
    "contract_type": "Management", "unit": "hours",
@@ -28,7 +36,8 @@
      {"id": 44, "contract_type": "Management", "unit": "hours", "from": "2015-01-05", "to": null,
       "weekly_amount": "37.50", "full_time_weekly": "37.50",
       "leave": {"base": "27.00", "steps": [{"after_years": 10, "total": "30.00"}]}}
-   ]},
+   ],
+   "patterns": []},
   {"id": 104, "first_name": "Riley", "last_name": "Chen", "name": "Riley Chen", "email": "riley@practice.example",
    "contract_type": "GP trainee", "unit": "sessions",
    "employment": {"start": "2026-08-05", "end": null},
@@ -37,10 +46,12 @@
      {"id": 45, "contract_type": "GP trainee", "unit": "sessions", "from": "2026-08-05", "to": null,
       "weekly_amount": "8.00", "full_time_weekly": "8.00",
       "leave": null}
-   ]},
+   ],
+   "patterns": []},
   {"id": 105, "first_name": "Casey", "last_name": "Lee", "name": "Casey Lee", "email": "casey@practice.example",
    "contract_type": null, "unit": null,
    "employment": {"start": "2026-10-01", "end": null},
    "positions": [],
-   "contracts": []}
+   "contracts": [],
+   "patterns": []}
 ]}

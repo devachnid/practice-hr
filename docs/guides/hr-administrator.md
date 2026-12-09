@@ -134,8 +134,8 @@ Work through this in order. The rest of this guide explains each step.
 
 Choose **Admin** in the menu. The menu down the left has four groups:
 
-- **People**: Employees, Employments, Position titles, Teams, Contract
-  types, Audit log.
+- **People**: Employees, Employments, Working patterns, Position titles,
+  Teams, Contract types, Audit log.
 - **Absence**: Absence types, Policies, Bank holidays, Closed days, Pots,
   Absences, Payroll, Retention. If leave is held in AMG Shift Central, this
   group is called **Payroll and retention** and holds only those two.
@@ -150,11 +150,10 @@ and sign.
 
 A pot is one person's balance of one kind of leave for one leave year.
 
-Three pages are not in that menu: **Working patterns**, **TOIL claims** and
-**Email failures**. Find them on the admin home page, the page that opens
-when you choose **Admin**. It lists pages by group: **Working patterns** is
-under **People**, and the other two are under **Absence** (where leave is
-held in Practice HR; **Email failures** stays when it is in Shift Central, and
+Two pages are not in that menu: **TOIL claims** and **Email failures**. Find
+them on the admin home page, the page that opens when you choose **Admin**.
+It lists pages by group, and both are under **Absence** (where leave is held
+in Practice HR; **Email failures** stays when it is in Shift Central, and
 **TOIL claims** goes).
 
 The admin home page also shows, where leave is held in Practice HR, **Leave
@@ -246,12 +245,16 @@ approved there.
 ### How to add their working pattern
 
 The working pattern says how many hours (or sessions) they work each
-morning and afternoon. It decides what a day's leave costs them.
+morning and afternoon. It decides what a day's leave costs them. Where leave
+is held in AMG Shift Central, Shift Central reads the pattern from here: a
+GP's day of leave costs the pattern's sessions, and for staff on hours the
+pattern is the cost of a day in a week that has no rota yet. Give every GP
+one, or leave they book ahead will cost nothing.
 
-1. On the admin home page, under **People**, open **Working patterns** and choose **+** (Add working pattern).
-2. Choose the **Employment** and the **Effective from** date (their start date).
+1. Under **People**, open **Employments** and open their employment. Under **Working patterns**, choose **Add a working pattern**. (Or open **Working patterns** under **People** and choose **+**; you then choose the **Employment** yourself.)
+2. Give the **Effective from** date (their start date). The **Employment** is already chosen.
 3. Add a row for each day they work: **Weekday** is a number, 0 for Monday up to 6 for Sunday. Give the morning in **Am units** and the afternoon in **Pm units**. Leave out days they do not work.
-4. Choose **Save**.
+4. Choose **Save**. Started from their employment, you are taken back to it.
 
 What you will see: if the week does not add up to their contract, a warning
 such as "Pattern totals 30 a week; contracts total 37.5." It is saved anyway.
