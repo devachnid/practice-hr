@@ -361,7 +361,7 @@ from decimal import Decimal as D  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 from people.services import leave_terms  # noqa: E402
-from tests.factories import make_employee  # noqa: E402
+from tests.factories import make_employee, make_pattern  # noqa: E402
 
 SAMPLE = Path(__file__).parent / "data" / "people_feed.json"
 
@@ -384,6 +384,7 @@ def _sample_world():
     alex = make_employment(make_employee("Alex", "Morgan", "alex@practice.example", pk=102), start=date(2019, 4, 1))
     make_position(alex, title="GP Partner", team=gps)
     make_contract(alex, partner, D("6"), pk=43)
+    make_pattern(alex, {wd: (D("1"), D("1")) for wd in (1, 2, 3)})      # Tuesday to Thursday, two sessions a day
 
     jo = make_employment(make_employee("Jo", "Okafor", "jo@practice.example", pk=103), start=date(2015, 1, 5))
     make_position(jo, title="Practice Manager", team=make_team("Management"))
@@ -426,3 +427,22 @@ def test_contracts_come_oldest_first_by_date_not_by_id(api, db):
     assert earlier.pk > later.pk
     row = api("/api/v1/people").json()["people"][0]
     assert [c["id"] for c in row["contracts"]] == [earlier.pk, later.pk]
+
+
+def test_people_carry_their_working_patterns(api, db):
+    """AMG Shift Central costs leave from the pattern, and reads it with the
+    person rather than by a request each."""
+    from datetime import date
+
+    from tests.factories import make_employment, make_pattern
+    first = hours_employee()
+    first.end_date = date(2026, 6, 30)
+    first.save()
+    make_pattern(make_employment(employee=first.employee, start=date(2026, 9, 1)))
+    none = make_employment()
+    rows = {r["id"]: r for r in api("/api/v1/people").json()["people"]}
+    sent = rows[first.employee.pk]["patterns"]
+    assert [v["effective_from"] for v in sent] == ["2026-04-01", "2026-09-01"]        # an earlier spell's too, oldest first
+    assert sent[0]["days"][0] == {"weekday": 0, "am": "3.75", "pm": "3.75"}
+    assert sent == api(f"/api/v1/patterns?employee={first.employee.pk}").json()["patterns"]
+    assert rows[none.employee.pk]["patterns"] == []

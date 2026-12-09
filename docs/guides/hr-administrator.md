@@ -245,10 +245,11 @@ approved there.
 ### How to add their working pattern
 
 The working pattern says how many hours (or sessions) they work each
-morning and afternoon. Where leave is held in Practice HR, it decides what a
-day's leave costs them. Where leave is held in AMG Shift Central it is a
-record only: Shift Central does not read it, and costs leave from its own
-rota and the hours on each person's profile there.
+morning and afternoon. It decides what a day's leave costs them. Where leave
+is held in AMG Shift Central, Shift Central reads the pattern from here: a
+GP's day of leave costs the pattern's sessions, and for staff on hours the
+pattern is the cost of a day in a week that has no rota yet. Give every GP
+one, or leave they book ahead will cost nothing.
 
 1. Under **People**, open **Employments** and open their employment. Under **Working patterns**, choose **Add a working pattern**. (Or open **Working patterns** under **People** and choose **+**; you then choose the **Employment** yourself.)
 2. Give the **Effective from** date (their start date). The **Employment** is already chosen.

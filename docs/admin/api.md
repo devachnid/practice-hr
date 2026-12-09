@@ -82,6 +82,10 @@ there is one, otherwise the latest.
             "weekly_amount": "22.50", "full_time_weekly": "37.50",
             "leave": {"base": "22.00",
                       "steps": [{"after_years": 1, "total": "23.00"}]} | null
+        }],
+        "patterns": [{
+            "effective_from": "2026-04-01",
+            "days": [{"weekday": 0, "am": "3.75", "pm": "3.75"}]
         }]
     }]}
 
@@ -94,6 +98,11 @@ when the contract's allowances are not worked out. `base` and each `total`
 are days a year for an hours contract and weeks a year for a sessions one;
 amounts are strings with two decimal places. AMG Shift Central works leave
 allowances out from this field.
+
+`patterns` is the person's [working patterns](people.md#working-pattern),
+exactly as [`/patterns`](#get-apiv1patternsemployeeid) sends them for that
+person, and an empty list when they have none. AMG Shift Central costs a day
+of leave from this field, so it needs no `/patterns` request.
 
 ## `GET /api/v1/patterns?employee=<id>`
 

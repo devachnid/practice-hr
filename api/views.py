@@ -19,7 +19,8 @@ GET /api/v1/people
             "weekly_amount": "22.50", "full_time_weekly": "37.50",
             "leave": {"base": "22.00",             # null when allowances are not worked out
                       "steps": [{"after_years": 1, "total": "23.00"}]}
-        }]
+        }],
+        "patterns": [...]              # the person's working patterns, as /patterns sends them
     }]}
     Everyone with an employment, past leavers included: today's employment
     if there is one, otherwise the latest. The contract and positions are
@@ -32,7 +33,8 @@ GET /api/v1/people
     or its type's usual terms): `base` and each `total` are days a year
     for an hours contract and weeks a year for a sessions one, and a step
     applies after that many complete years. AMG Shift Central works the
-    allowances out from them; nothing here does.
+    allowances out from them; nothing here does. It costs a day of leave
+    from `patterns`, which is why they travel with the person.
 
 GET /api/v1/patterns?employee=<id>
     {"patterns": [{                    # oldest first; each holds from its date
@@ -92,6 +94,16 @@ def _contract(c):
     }
 
 
+def _patterns(employee):
+    """Every version of the employee's working week, oldest first, an
+    earlier spell's included."""
+    versions = (WorkingPattern.objects.filter(employment__employee=employee)
+                .order_by("effective_from", "pk").prefetch_related("days"))
+    return [{"effective_from": _iso(v.effective_from),
+             "days": [{"weekday": d.weekday, "am": str(d.am_units), "pm": str(d.pm_units)} for d in v.days.all()]}
+            for v in versions]
+
+
 @token_required
 def people(request):
     today = timezone.localdate()
@@ -110,6 +122,7 @@ def people(request):
             "positions": [{"title": p.title.name, "team": p.team.name} for p in positions.on(emp, on)],
             "contracts": [_contract(c) for c in emp.contracts.select_related("contract_type")
                           .prefetch_related("leave_steps", "contract_type__leave_steps")],
+            "patterns": _patterns(e),
         })
     return JsonResponse({"people": out})
 
@@ -120,14 +133,7 @@ def patterns(request):
         employee = Employee.objects.get(pk=int(request.GET.get("employee", "")))
     except (ValueError, Employee.DoesNotExist):
         return _bad_request("employee=<id> required")
-    out = []
-    versions = (WorkingPattern.objects.filter(employment__employee=employee)
-                .order_by("effective_from", "pk").prefetch_related("days"))
-    for v in versions:
-        out.append({"effective_from": _iso(v.effective_from),
-                    "days": [{"weekday": d.weekday, "am": str(d.am_units), "pm": str(d.pm_units)}
-                             for d in v.days.all()]})
-    return JsonResponse({"patterns": out})
+    return JsonResponse({"patterns": _patterns(employee)})
 
 
 @token_required

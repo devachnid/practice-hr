@@ -416,12 +416,21 @@ its days and only this form has them.
 - Where leave is held in Practice HR, it is what a day's leave costs and
   what a bank holiday charges ([Absence](absence.md)).
 
-Where leave is held in AMG Shift Central, nothing is costed from it: Shift
-Central reads people, positions and contracts from here but not working
-patterns, and costs leave from its own rota and from the weekly hours and
-days per week on each person's profile there. The pattern here is then a
-record only. The read API offers patterns for the GP rota
-([The read API](api.md)), which does not read them yet and keeps its own.
+Where leave is held in AMG Shift Central, nothing is costed from it here,
+but **Shift Central reads it** with the person, every fifteen minutes
+([The read API](api.md#get-apiv1people)), and costs leave from it there:
+
+- **A GP's day of leave costs the pattern's sessions** for that weekday, at
+  4 h 10 min each. A GP with no pattern is costed from the sessions published
+  on the GP rota, which for leave booked ahead is nothing: give every GP one.
+- **Someone on hours** costs their shifts on Shift Central's rota. While a
+  week has no rota, a day costs the pattern's hours for that weekday; with no
+  pattern, an average day.
+
+A change here reaches Shift Central at its next sync and applies to leave
+booked after that; leave already booked keeps its cost. The person's profile
+in Shift Central (Pay & time off) shows the pattern it holds. The GP rota does
+not read patterns from here yet and keeps its own.
 
 ### Employment / Effective from
 
