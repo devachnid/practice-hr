@@ -329,3 +329,56 @@ def test_a_login_whose_email_differs_from_the_work_email_is_warned_about(admin_c
                           {**base, "user": employee_user.pk, "work_email": "SAM@example.com"},
                           follow=True)
     assert "is not the work email" not in r.content.decode()
+
+
+def test_the_side_menu_lists_working_patterns_under_people(admin_client):
+    from django.test import RequestFactory
+
+    from hr.admin_site import navigation
+    request = RequestFactory().get("/admin/")
+    request.user = type("U", (), {"is_active": True, "is_hr_admin": True, "is_superuser": False})()
+    group = next(g for g in navigation(request) if g["title"] == "People")
+    assert [i["title"] for i in group["items"]][:3] == ["Employees", "Employments", "Working patterns"]
+    assert 'href="/admin/people/workingpattern/"' in admin_client.get("/admin/people/team/").content.decode()
+
+
+def test_the_employment_page_links_to_a_new_working_pattern_for_it(admin_client, hr_admin):
+    emp = make_employment()
+    body = admin_client.get(f"/admin/people/employment/{emp.pk}/change/").content.decode()
+    add = f"/admin/people/workingpattern/add/?employment={emp.pk}"
+    assert f'href="{add}"' in body and "Add a working pattern" in body
+    assert "add on the pattern page" not in body
+    # the form opens with this employment already chosen
+    form = admin_client.get(add).context["adminform"].form
+    assert form.initial["employment"] == str(emp.pk)
+
+
+def _pattern_post(emp, **extra):
+    return {"employment": emp.pk, "effective_from": str(emp.start_date), "cycle_weeks": 1,
+            "days-TOTAL_FORMS": 1, "days-INITIAL_FORMS": 0, "days-MIN_NUM_FORMS": 0, "days-MAX_NUM_FORMS": 1000,
+            "days-0-weekday": 0, "days-0-am_units": "4", "days-0-pm_units": "3.5", **extra}
+
+
+def test_a_pattern_added_from_the_employment_page_returns_to_it(admin_client, hr_admin):
+    emp = make_employment()
+    r = admin_client.post(f"/admin/people/workingpattern/add/?employment={emp.pk}", _pattern_post(emp))
+    assert r.status_code == 302 and r["Location"] == f"/admin/people/employment/{emp.pk}/change/"
+    pattern = WorkingPattern.objects.get(employment=emp)
+    monday = pattern.days.get(weekday=0)
+    assert (monday.am_units, monday.pm_units) == (Decimal("4"), Decimal("3.5"))
+    # the employment page now lists it
+    assert f"/admin/people/workingpattern/{pattern.pk}/change/" in admin_client.get(r["Location"]).content.decode()
+
+
+def test_a_pattern_added_from_its_own_list_returns_to_the_list(admin_client, hr_admin):
+    emp = make_employment()
+    r = admin_client.post("/admin/people/workingpattern/add/", _pattern_post(emp))
+    assert r.status_code == 302 and r["Location"] == "/admin/people/workingpattern/"
+
+
+def test_save_and_add_another_from_the_employment_page_keeps_the_employment(admin_client, hr_admin):
+    emp = make_employment()
+    r = admin_client.post(f"/admin/people/workingpattern/add/?employment={emp.pk}",
+                          _pattern_post(emp, _addanother="1"))
+    assert r.status_code == 302 and r["Location"].startswith("/admin/people/workingpattern/add/")
+    assert f"employment={emp.pk}" in r["Location"]

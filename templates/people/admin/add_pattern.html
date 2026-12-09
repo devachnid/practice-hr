@@ -1,0 +1,6 @@
+{% comment %}Above the Employment page's list of working pattern versions
+(WorkingPatternInline.template_before). A pattern needs its days, which only
+its own page can set, so this opens that page with the employment chosen.{% endcomment %}
+<p class="mb-4 px-3">
+  {% if original.pk %}<a href="{% url 'admin:people_workingpattern_add' %}?employment={{ original.pk }}" class="text-primary-600 underline dark:text-primary-500">Add a working pattern</a>{% if not inline_admin_formset.formset.initial_form_count %} &ndash; none yet.{% endif %}{% else %}Save the employment first, then add its working pattern here.{% endif %}
+</p>
