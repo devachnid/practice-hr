@@ -100,3 +100,35 @@ def end(actor, position, to_date):
     position.save()
     audit.record(actor, position, {"to_date": (before, to_date)})
     return position
+
+
+@transaction.atomic
+def correct(actor, position, title, team, line_manager):
+    """Put right a position that was entered wrongly: its title, team or
+    line manager, for the whole of its length. The dates do not move; a
+    change that happened on a date is still an end and a new row. Audited
+    field by field with the note CORRECTION. Raises ValidationError keyed by
+    the field at fault; writes nothing when nothing differs."""
+    from django.utils import timezone
+    if isinstance(title, str):
+        title = titles.get_or_create(title)
+    employee = position.employment.employee
+    if line_manager is not None and line_manager != position.line_manager:
+        if line_manager == employee:
+            raise ValidationError({"line_manager": "A person cannot be their own manager."})
+        today = timezone.localdate()
+        days = {position.from_date} | ({today} if position.is_active_on(today) else set())
+        if any(_would_cycle(employee, line_manager, day) for day in days):
+            raise ValidationError({"line_manager": "That would make the reporting line a loop."})
+    changes = {name: (str(getattr(position, name) or ""), str(new or ""))
+               for name, new in (("title", title), ("team", team), ("line_manager", line_manager))
+               if getattr(position, name) != new}
+    if not changes:
+        return position
+    position.title, position.team, position.line_manager = title, team, line_manager
+    position.save(update_fields=["title", "team", "line_manager"])
+    audit.record(actor, position, changes, note=audit.CORRECTION)
+    from onboarding.services import checklists   # here: onboarding imports this module
+    # as when it was added: a starter checklist follows the title and the manager
+    checklists.guarded(actor, position.employment, "starter", checklists.position_added, position)
+    return position

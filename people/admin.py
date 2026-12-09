@@ -2,12 +2,15 @@
 service so the audit log and the rules hold whether a change comes from
 here or from a page."""
 
+from decimal import Decimal
+
 from django import forms
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import HttpResponseRedirect
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, render
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
@@ -378,12 +381,35 @@ class EmployeeAdmin(ModelAdmin):
                 inst.delete()
 
 
+def _said(value):
+    """A corrected value as the message after a correction reads it."""
+    if value is None:
+        return "nobody"              # only a line manager can be nobody
+    if value == "":
+        return "blank"
+    if isinstance(value, Decimal):
+        return f"{value:.2f}"
+    return dict(Contract.Basis.choices).get(value, str(value))
+
+
+def _correct_link(url_name, obj):
+    """The Correct a mistake link of a saved position or contract row."""
+    if obj is None or obj.pk is None:
+        return "Save the row first."
+    return format_html('<a href="{}">Correct a mistake</a>', reverse(url_name, args=[obj.pk]))
+
+
 class PositionInline(TabularInline):
     model = Position
     form = admin_forms.PositionForm
     formset = admin_forms.PositionInlineFormSet
     extra = 0
     can_delete = False
+    readonly_fields = ("entered_wrongly",)
+
+    @admin.display(description="Entered wrongly?")
+    def entered_wrongly(self, obj):
+        return _correct_link("admin:people_position_correct", obj)
 
 
 class ContractInline(TabularInline):
@@ -392,7 +418,11 @@ class ContractInline(TabularInline):
     formset = admin_forms.ContractInlineFormSet
     extra = 0
     can_delete = False
-    readonly_fields = ("leave_terms_in_force",)
+    readonly_fields = ("leave_terms_in_force", "entered_wrongly")
+
+    @admin.display(description="Entered wrongly?")
+    def entered_wrongly(self, obj):
+        return _correct_link("admin:people_contract_correct", obj)
 
     @admin.display(description="Leave terms")
     def leave_terms_in_force(self, obj):
@@ -481,6 +511,70 @@ class EmploymentAdmin(ModelAdmin):
                                     obj.continuous_service_date, obj.end_date,
                                     obj.leaving_reason)
             obj.pk = new.pk
+
+    def get_urls(self):
+        # Before the model's own URLs, whose <path:object_id> would take these.
+        view = self.admin_site.admin_view
+        return [path("position/<int:pk>/correct/", view(self.correct_position), name="people_position_correct"),
+                path("contract/<int:pk>/correct/", view(self.correct_contract), name="people_contract_correct"),
+                *super().get_urls()]
+
+    def correct_position(self, request, pk):
+        """Correct a mistake in a saved position: its title, team or line
+        manager, through positions.correct. Reached from its row here."""
+        pos = get_object_or_404(Position.objects.select_related("employment__employee", "title", "team",
+                                                                "line_manager"), pk=pk)
+        was = {"title": pos.title, "team": pos.team, "line_manager": pos.line_manager}
+        form = admin_forms.PositionCorrectionForm(request.POST or None, initial=was)
+
+        def save(data):
+            positions.correct(request.user, pos, data["title"], data["team"], data["line_manager"])
+            # the title may have changed: a register that uses a number already held gets its row
+            from registers.services import registrations
+            registrations.fill_shared(request.user, pos.employment.employee, timezone.localdate())
+
+        return self._correct(request, pos, form, was, save, f"{pos.title}, {pos.team}",
+                             {"title": "Job title", "team": "Team", "line_manager": "Line manager"})
+
+    def correct_contract(self, request, pk):
+        """Correct a mistake in a saved contract: its type, weekly amount,
+        basis or notes, through contracts.correct. Its leave terms have
+        their own page (ContractAdmin)."""
+        c = get_object_or_404(Contract.objects.select_related("employment__employee", "contract_type"), pk=pk)
+        was = {name: getattr(c, name) for name in contracts.FIELDS}
+        form = admin_forms.ContractCorrectionForm(request.POST or None, initial=was)
+
+        def save(data):
+            contracts.correct(request.user, c, *(data[name] for name in contracts.FIELDS))
+
+        return self._correct(request, c, form, was, save, f"{c.contract_type}, {c}",
+                             {"contract_type": "Contract type", "weekly_amount": "Weekly amount",
+                              "basis": "Basis", "notes": "Notes"})
+
+    def _correct(self, request, row, form, was, save, summary, labels):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        back = reverse("admin:people_employment_change", args=[row.employment_id])
+        if request.method == "POST" and form.is_valid():
+            data = form.cleaned_data
+            changed = [name for name in labels if data[name] != was[name]]
+            try:
+                with transaction.atomic():
+                    save(data)
+            except ValidationError as e:
+                form.refuse(e)
+            else:
+                if changed:
+                    said = "; ".join(f"{labels[n]} corrected from {_said(was[n])} to {_said(data[n])}"
+                                     for n in changed)
+                    messages.success(request, f"{row.employment.employee.name}: {said}.")
+                else:
+                    messages.info(request, "Nothing was changed.")
+                return HttpResponseRedirect(back)
+        kind = row._meta.verbose_name
+        return render(request, "people/admin/correct.html", {
+            **self.admin_site.each_context(request), "title": f"Correct a mistake: {row.employment.employee.name}",
+            "opts": self.model._meta, "row": row, "kind": kind, "summary": summary, "form": form, "back": back})
 
     def save_related(self, request, form, formsets, change):
         # A position added or ended here can change the title, and with it

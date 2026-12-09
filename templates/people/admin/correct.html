@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% comment %}EmploymentAdmin.correct_position and correct_contract: put right a row that
+was entered wrongly, through positions.correct or contracts.correct. The row keeps
+its dates; the audit log keeps the old and new values, marked as a correction.{% endcomment %}
+{% block breadcrumbs %}{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-6 max-w-2xl">
+  <p><a href="{{ back }}" class="underline">{{ row.employment }}</a>:
+    the {{ kind }} <strong>{{ summary }}</strong>,
+    from {{ row.from_date|date:"j M Y" }}{% if row.to_date %} to {{ row.to_date|date:"j M Y" }}{% else %} with no end date{% endif %}.</p>
+  <p>Use this only where the {{ kind }} was entered wrongly. What you save here replaces what the row says
+    for the whole of those dates, which do not change. The audit log keeps the old and the new values.</p>
+  <form method="post" class="flex flex-col gap-4">{% csrf_token %}
+    {% if form.non_field_errors %}<div role="alert" class="text-red-600">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    {% for field in form %}
+      <div class="flex flex-col gap-1">
+        <label for="{{ field.id_for_label }}" class="font-semibold">{{ field.label }}</label>
+        {{ field }}
+        {% for e in field.errors %}<p role="alert" class="text-red-600">{{ e }}</p>{% endfor %}
+        {% if field.help_text %}<p class="text-font-subtle-light dark:text-font-subtle-dark">{{ field.help_text }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="flex items-center gap-4">
+      <button type="submit" class="bg-primary-600 text-white font-semibold px-3 py-2 rounded-default">Save the correction</button>
+      <a href="{{ back }}" class="underline">Back without saving</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -367,8 +367,10 @@ login yet", choose their login in **User** on their employee record.
 ## Changing someone's hours, pattern or manager
 
 You never edit a position or contract once saved, apart from a contract's
-leave terms. For anything else you end the old one and add a new one. If you try to edit it, you see "Existing positions and
-contracts only end; add a new row for a change."
+leave terms and putting right a mistake (see
+[How to correct a mistake](#how-to-correct-a-mistake)). For anything else you end the old one and add a new one. If you try to edit it, you see "Existing positions and
+contracts only end; add a new row for a change. If the row was entered
+wrongly, use Correct a mistake beside it."
 
 ### How to change someone's hours
 
@@ -410,6 +412,28 @@ If something goes wrong: "A person cannot be their own manager." or "That
 would make the reporting line a loop." means the manager you chose is wrong.
 "There is already a primary position on those dates." means the old
 position's **To date** is not set yet.
+
+### How to correct a mistake
+
+Use this when a position or contract was typed in wrongly: the wrong team,
+job title or manager, the wrong contract type or hours. Do not use it for a
+change that happened on a date. That is still an end and a new row, as
+above.
+
+1. Open their employment.
+2. In **Positions** or **Contracts**, find the row and choose **Correct a mistake** at its end.
+3. Put the right value in.
+4. Tick **This corrects a mistake in what was entered**.
+5. Choose **Save the correction**.
+
+What you will see: you are back on the employment with a message such as
+"Team corrected from Reception to Nursing". The row keeps its dates. The
+audit log keeps the old and the new value.
+
+If something goes wrong: "Tick this to confirm you are correcting a
+mistake." means the tick was left off. The dates cannot be corrected here.
+Change a wrong **To date** on the employment page. For a wrong **From
+date**, end the row on its first day and add a new one.
 
 ## When someone leaves
 
