@@ -108,6 +108,24 @@ class ContractLeaveStep(LeaveStep):
         constraints = [models.UniqueConstraint(fields=["contract", "after_years"], name="one_contract_leave_step_per_years")]
 
 
+class ContractSickPayStep(models.Model):
+    """"From `after_years` complete years of service: `full_months` on full
+    pay, then `half_months` on half pay", as the contract words it. A row
+    for 0 years is what applies from the first day. AMG Shift Central reads
+    the steps through the feed and turns the months into working time."""
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, related_name="sick_pay_steps")
+    after_years = models.PositiveSmallIntegerField("from (complete years of service)", default=0)
+    full_months = models.DecimalField("months on full pay", max_digits=4, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    half_months = models.DecimalField("months on half pay", max_digits=4, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+
+    class Meta:
+        ordering = ["after_years"]
+        constraints = [models.UniqueConstraint(fields=["contract", "after_years"], name="one_contract_sick_pay_step_per_years")]
+
+    def __str__(self):
+        return f"From {self.after_years} year{'' if self.after_years == 1 else 's'}"
+
+
 class PayRecord(models.Model):
     """Dated pay, for the payroll changes report only. No arithmetic."""
     class Basis(models.TextChoices):

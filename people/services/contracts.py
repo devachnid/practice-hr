@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from people.models import Contract
-from people.services import audit, leave_terms
+from people.services import audit, leave_terms, sick_pay
 
 
 def active_on(employment, day):
@@ -68,6 +68,12 @@ def add(actor, employment, contract_type, weekly_amount, from_date, basis="perma
     c.full_clean()
     c.save()
     audit.record(actor, c, {"created": ("", str(c))})
+    # The sick pay scheme is the person's, not the hours': a contract added
+    # for new hours starts with the scheme of the one before it.
+    earlier = (Contract.objects.filter(employment=employment, from_date__lte=from_date, sick_pay_steps__isnull=False)
+               .exclude(pk=c.pk).order_by("-from_date", "-pk").first())
+    if earlier is not None:
+        sick_pay.set_steps(actor, c, sick_pay.steps(earlier))
     return c
 
 

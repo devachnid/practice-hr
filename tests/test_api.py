@@ -116,7 +116,7 @@ def test_people(api, db):
     row = data["people"][0]
     assert row["id"] == emp.employee.pk and row["email"] == emp.employee.work_email
     assert row["unit"] == "hours" and row["contract_type"] == "Reception"
-    assert row["employment"] == {"start": "2026-04-01", "end": None}
+    assert row["employment"] == {"start": "2026-04-01", "end": None, "continuous_service": "2026-04-01"}
     assert row["positions"] == [{"title": "Receptionist", "team": "Reception"}]
 
 
@@ -133,7 +133,7 @@ def test_a_future_starter_is_read_as_of_their_start_date(api, db):
     make_position(starter, title="Salaried GP", team=make_team("Doctors"))
     rows = {r["id"]: r for r in api("/api/v1/people").json()["people"]}
     gp = rows[starter.employee.pk]
-    assert gp["employment"] == {"start": starter.start_date.isoformat(), "end": None}
+    assert gp["employment"] == {"start": starter.start_date.isoformat(), "end": None, "continuous_service": starter.start_date.isoformat()}
     assert gp["contract_type"] == "GP" and gp["unit"] == "sessions"
     assert gp["positions"] == [{"title": "Salaried GP", "team": "Doctors"}]
     receptionist = rows[current.employee.pk]
@@ -360,7 +360,8 @@ import json  # noqa: E402
 from decimal import Decimal as D  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from people.services import leave_terms  # noqa: E402
+from people.models import Contract  # noqa: E402
+from people.services import leave_terms, sick_pay  # noqa: E402
 from tests.factories import make_employee, make_pattern  # noqa: E402
 
 SAMPLE = Path(__file__).parent / "data" / "people_feed.json"
@@ -386,9 +387,11 @@ def _sample_world():
     make_contract(alex, partner, D("6"), pk=43)
     make_pattern(alex, {wd: (D("1"), D("1")) for wd in (1, 2, 3)})      # Tuesday to Thursday, two sessions a day
 
-    jo = make_employment(make_employee("Jo", "Okafor", "jo@practice.example", pk=103), start=date(2015, 1, 5))
+    jo = make_employment(make_employee("Jo", "Okafor", "jo@practice.example", pk=103), start=date(2015, 1, 5),
+                         continuous_service_date=date(2012, 9, 3))     # earlier NHS service counts
     make_position(jo, title="Practice Manager", team=make_team("Management"))
     leave_terms.set_contract_terms(None, make_contract(jo, management, D("37.5"), pk=44), "own", D("27"), [(10, D("30"))])
+    sick_pay.set_steps(None, Contract.objects.get(pk=44), [(0, D("1"), D("1")), (5, D("6"), D("6"))])
 
     riley = make_employment(make_employee("Riley", "Chen", "riley@practice.example", pk=104), start=date(2026, 8, 5))
     make_position(riley, title="GP Trainee", team=gps)

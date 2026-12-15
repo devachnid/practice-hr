@@ -15,7 +15,7 @@ from unfold.widgets import (UnfoldAdminDecimalFieldWidget, UnfoldAdminSelectWidg
 from accounts.services import logins
 from people import ni
 from people.models import Contract, ContractType, Employee, Employment, Position, PositionTitle, Team
-from people.services import contracts, employments, leave_terms, positions
+from people.services import contracts, employments, leave_terms, positions, sick_pay
 
 ONLY_END = ("Existing positions and contracts only end; add a new row for a change. If the row was entered "
             "wrongly, use Correct a mistake beside it.")
@@ -217,6 +217,31 @@ class LeaveStepFormSet(BaseInlineFormSet):
             return                      # a contract not on its own terms: the service drops whatever is here
         try:
             leave_terms.check(owner.leave_base, steps_of(self))
+        except ValidationError as e:
+            raise ValidationError(e.messages) from None
+
+
+def sick_pay_steps_of(formset):
+    """(after_years, full_months, half_months) for each row of a sick pay
+    table, less the rows ticked for deletion and the blank extra rows."""
+    out = []
+    for form in formset.forms:
+        data = getattr(form, "cleaned_data", None) or {}
+        if data.get("DELETE") or any(data.get(k) is None for k in ("after_years", "full_months", "half_months")):
+            continue
+        out.append((data["after_years"], data["full_months"], data["half_months"]))
+    return out
+
+
+class SickPayStepFormSet(BaseInlineFormSet):
+    """The sick pay table on a contract."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        try:
+            sick_pay.check(sick_pay_steps_of(self))
         except ValidationError as e:
             raise ValidationError(e.messages) from None
 
