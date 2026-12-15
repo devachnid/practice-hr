@@ -420,8 +420,9 @@ is worked out anywhere. AMG Shift Central reads it at its next sync, turns
 the months into working days on the person's working week, counts their
 sickness over a rolling 12 months, and shows the person and their manager
 how many days of full and half pay are left and when only statutory sick
-pay applies. Service is counted from the employment's **Start date**, as it
-is for the leave steps. Every change to a scheme is in the audit trail.
+pay applies. Service is counted from the employment's **Continuous service
+date**, so earlier service that the contract recognises counts towards a step
+(the leave steps count from the **Start date**). Every change to a scheme is in the audit trail.
 
 ### The one-unit-at-a-time rule
 

@@ -11,7 +11,8 @@ GET /api/v1/people
         "email": "sam@practice.example",           # the work address
         "contract_type": "Reception" | null,       # the first contract as of the date below; null if none
         "unit": "hours" | "sessions" | ... | null, # that contract type's unit
-        "employment": {"start": "2026-04-01", "end": null},
+        "employment": {"start": "2026-04-01", "end": null,
+                       "continuous_service": "2024-09-02"},    # service counts from here: sick pay steps
         "positions": [{"title": "Receptionist", "team": "Reception"}],  # as of the date below
         "contracts": [{                # every contract of that employment, oldest first
             "id": 41, "contract_type": "Reception", "unit": "hours",
@@ -122,7 +123,8 @@ def people(request):
             "id": e.pk, "first_name": e.first_name, "last_name": e.last_name, "name": e.name,
             "email": e.work_email,
             "contract_type": c.contract_type.name if c else None, "unit": c.contract_type.unit if c else None,
-            "employment": {"start": _iso(emp.start_date), "end": _iso(emp.end_date)},
+            "employment": {"start": _iso(emp.start_date), "end": _iso(emp.end_date),
+                           "continuous_service": _iso(emp.continuous_service_date)},
             "positions": [{"title": p.title.name, "team": p.team.name} for p in positions.on(emp, on)],
             "contracts": [_contract(c) for c in emp.contracts.select_related("contract_type")
                           .prefetch_related("leave_steps", "contract_type__leave_steps", "sick_pay_steps")],

@@ -387,6 +387,7 @@ person's contract, in the words of the contract.
 3. In the sick pay table add a row for each length of service: the complete
    years of service it starts from (0 for the first day), the months on full
    pay and the months on half pay.
+   Service is counted from the employment's **Continuous service date**.
 4. Choose **Save**.
 
 AMG Shift Central picks the scheme up at its next sync. It turns the months
