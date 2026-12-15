@@ -351,14 +351,53 @@ itself (`SECURE_SSL_REDIRECT`), trusting cloudflared's `X-Forwarded-Proto`
 
 ### Redeploying
 
+One command does it all, as root:
+
+    /srv/practice-hr/deploy/update
+
+It runs these steps in order and **stops at the first that fails**, so a bad
+setting never reaches the running app:
+
     cd /srv/practice-hr
-    git pull
+    git status --short --untracked-files=no   # must print nothing
+    git pull --ff-only
     .venv/bin/pip install -r requirements.txt
+    # a copy of the database, as the practice-hr user (see below)
     deploy/manage migrate
     deploy/manage collectstatic --noinput
     deploy/manage check --deploy
     systemctl restart practice-hr
 
-A pull that changes a file in `deploy/` needs that unit copied into
-`/etc/systemd/system/` again, then `systemctl daemon-reload`. The `.service`
-files are the ones that change.
+Before it migrates it takes a copy of the database, the way the nightly backup
+does: `/var/lib/practice-hr/backups/db-before-update-<date>-<time>.sqlite3`,
+kept 30 days with the rest. It has its own name, so it does not replace last
+night's copy and a second update the same day does not replace it. If the copy
+cannot be made the update stops there, with the database untouched. It is the
+database only (an update does not change the media), and it goes off-site
+with the next nightly push.
+
+To go back to a copy (an update or a mistaken change went wrong):
+
+    systemctl stop practice-hr hr-nightly.timer
+    ls -l /var/lib/practice-hr/backups
+    cp -p /var/lib/practice-hr/db.sqlite3 /root/db-before-restore.sqlite3
+    install -o practice-hr -g practice-hr -m 600 /var/lib/practice-hr/backups/db-<name>.sqlite3 /var/lib/practice-hr/db.sqlite3
+    rm -f /var/lib/practice-hr/db.sqlite3-wal /var/lib/practice-hr/db.sqlite3-shm
+    deploy/manage migrate
+    systemctl start practice-hr hr-nightly.timer
+
+Anything entered since the copy was taken is lost, and Shift Central and the
+rota pick the older details up at their next sync.
+
+Between the check and the restart it puts the systemd units right: every
+`deploy/*.service` and `*.timer` that is installed and differs from the copy in
+`/etc/systemd/system/` is copied over (`gunicorn.service` is installed as
+`practice-hr.service`), as is the PBS drop-in if you installed it; then
+`systemctl daemon-reload`, and a changed timer is restarted. A unit that is not
+installed is never installed by the script: if the pull added one, it says so.
+
+- **It refused to start, listing files:** those tracked files were edited on
+  the box. Put each back with `git checkout -- <file>` (or commit the change in
+  the repository) and run it again. Untracked files are not looked at.
+- **It stopped part-way:** fix what it names and run it again. A run with
+  nothing new to pull still does every step after the pull.
