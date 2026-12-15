@@ -1,0 +1,119 @@
+#!/bin/sh
+# Bring this box up to date with the branch it tracks: the README's
+# Redeploying steps in order, stopping at the first that fails. Run as root.
+#
+#   /srv/practice-hr/deploy/update
+#
+# 0. Refuses if a tracked file has been edited on this box: git pull stops
+#    only for an edit to a file the pull changes, and any other edit would be
+#    restarted into service, code that is in no commit. Untracked files (the
+#    database, uploads, notes) are not looked at.
+# 1. git pull --ff-only: a branch that has diverged stops it here, with
+#    nothing else touched.
+# 2. pip install -r requirements.txt
+# 3. A copy of the database, as the nightly backup takes it (deploy/backup.sh,
+#    as the practice-hr user), named db-before-update-<date>-<time>.sqlite3
+#    in /var/lib/practice-hr/backups and kept 30 days. If the copy cannot be
+#    made the update stops here, before the database is touched.
+# 4. deploy/manage migrate
+# 5. deploy/manage collectstatic --noinput: with DEBUG=0 a stale manifest
+#    makes every page a 500.
+# 6. deploy/manage check --deploy: a stale manifest or a bad setting stops it
+#    here, before the running app is touched.
+# 7. The units: each deploy/*.service and *.timer that is installed in
+#    /etc/systemd/system and differs from the copy there is copied over (and the
+#    PBS drop-in, if installed), then systemd reloads and a changed timer
+#    restarts. A unit that is not installed is never installed here: enabling
+#    one is a decision (README, Deploy); one this pull added is named.
+# 8. systemctl restart practice-hr
+#
+# Safe to run again: a run with nothing to pull does steps 2 to 8 anyway, which
+# is what to do after fixing whatever stopped the last one.
+#
+# The whole script is one function, read in full before it runs, so a pull
+# that changes this file does not change the run already under way.
+set -eu
+
+main() {
+    if [ "$(id -u)" != 0 ]; then
+        echo "deploy/update: run as root; it runs the app's commands through deploy/manage" >&2
+        exit 1
+    fi
+    code="$(cd "$(dirname "$0")/.." && pwd)"
+    units="${PRACTICE_HR_UNITS:-/etc/systemd/system}"   # the tests point this elsewhere
+    cd "$code"
+
+    edited="$(git status --porcelain --untracked-files=no)"
+    if [ -n "$edited" ]; then
+        echo "deploy/update: files edited on this box; nothing was changed. Put each back with" >&2
+        echo "  git checkout -- <file>   (or commit the change in the repository), then run this again:" >&2
+        echo "$edited" >&2
+        exit 1
+    fi
+
+    before="$(git rev-parse HEAD)"
+    step "Pulling"
+    git pull --ff-only
+    after="$(git rev-parse HEAD)"
+
+    step "Installing requirements"
+    "$code/.venv/bin/pip" install --quiet --disable-pip-version-check -r requirements.txt
+    step "Backing up the database"
+    # As deploy/manage runs a command: the app's user, in its state directory,
+    # so the copy is the app's and closed to everyone else.
+    systemd-run --quiet --collect --wait --pipe --uid=practice-hr --gid=practice-hr \
+        -p StateDirectory=practice-hr -p StateDirectoryMode=0700 -p UMask=0077 \
+        "$code/deploy/backup.sh" before-update
+    step "Migrating the database"
+    "$code/deploy/manage" migrate --noinput
+    step "Collecting static files"
+    "$code/deploy/manage" collectstatic --noinput
+    step "Checking the deployment"
+    "$code/deploy/manage" check --deploy
+
+    step "Checking the systemd units"
+    reload=""
+    timers=""
+    for unit in deploy/*.service deploy/*.timer; do
+        name="$(basename "$unit")"
+        [ "$name" = gunicorn.service ] && name=practice-hr.service
+        installed="$units/$name"
+        if [ -e "$installed" ] && ! cmp -s "$unit" "$installed"; then
+            cp "$unit" "$installed"
+            echo "  updated $installed"
+            reload=1
+            case "$name" in *.timer) timers="$timers $name" ;; esac
+        fi
+    done
+    dropin="$units/hr-backup.service.d/pbs.conf"
+    if [ -e "$dropin" ] && ! cmp -s deploy/hr-backup-pbs.conf "$dropin"; then
+        cp deploy/hr-backup-pbs.conf "$dropin"
+        echo "  updated $dropin"
+        reload=1
+    fi
+    if [ "$before" != "$after" ]; then
+        for unit in $(git diff --name-only --diff-filter=A "$before" "$after" -- 'deploy/*.service' 'deploy/*.timer'); do
+            echo "  new unit, not installed: $unit (the README says whether and how to enable it)"
+        done
+    fi
+    if [ -n "$reload" ]; then
+        systemctl daemon-reload
+        for timer in $timers; do
+            systemctl try-restart "$timer"
+        done
+    fi
+
+    step "Restarting Practice HR"
+    systemctl restart practice-hr
+    if [ "$before" = "$after" ]; then
+        echo "Practice HR is running $(git rev-parse --short HEAD); there was nothing new to pull."
+    else
+        echo "Practice HR updated: $(git rev-parse --short "$before") to $(git rev-parse --short HEAD)."
+    fi
+}
+
+step() {
+    echo "== $1"
+}
+
+main "$@"; exit
