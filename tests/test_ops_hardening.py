@@ -58,10 +58,10 @@ def test_the_development_key_is_only_reachable_with_debug_explicitly_on():
     assert "SECURE_SSL_REDIRECT = not _TESTING" in src[src.index("if not DEBUG:"):]
 
 
-def test_django_is_5_2_17_or_later():
+def test_django_is_5_2_20_or_later():
     import django
-    assert django.VERSION[:3] >= (5, 2, 17)
-    assert "Django==5.2.17" in (ROOT / "requirements.txt").read_text()
+    assert django.VERSION[:3] >= (5, 2, 20)
+    assert "Django==5.2.20" in (ROOT / "requirements.txt").read_text()
 
 
 # --- the request log ------------------------------------------------------------------
