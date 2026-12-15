@@ -313,7 +313,9 @@ an hours type, weeks a year for a sessions type**. The steps table beneath
 it says how that grows with service: "after 1 complete year the total
 becomes 23". For these steps Shift Central counts complete years from the
 employment's Start date; the Continuous service date is not sent to it and
-does not change a step.
+does not change a step. A step takes effect on the anniversary that reaches
+it, part-way through the leave year: Shift Central shares that year between
+the two figures.
 
 Practice HR does nothing with these figures itself. **AMG Shift Central
 reads them and works each person's leave allowance out**, and it is the

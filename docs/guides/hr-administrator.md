@@ -236,7 +236,9 @@ service. After saving, each contract row shows the terms in force.
   pick **Not worked out**.
 
 The steps for length of service count complete years from the employment's
-**Start date**, not the **Continuous service date**.
+**Start date**, not the **Continuous service date**. A step takes effect on
+the anniversary that reaches it, so in that leave year the person has part
+of the year at the old figure and the rest at the new one.
 
 If leave is held in AMG Shift Central, it works the allowance out from these
 terms and lists it for a manager to check, and leave itself is booked and
