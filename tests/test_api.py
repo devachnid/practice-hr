@@ -360,7 +360,8 @@ import json  # noqa: E402
 from decimal import Decimal as D  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from people.services import leave_terms  # noqa: E402
+from people.models import Contract  # noqa: E402
+from people.services import leave_terms, sick_pay  # noqa: E402
 from tests.factories import make_employee, make_pattern  # noqa: E402
 
 SAMPLE = Path(__file__).parent / "data" / "people_feed.json"
@@ -389,6 +390,7 @@ def _sample_world():
     jo = make_employment(make_employee("Jo", "Okafor", "jo@practice.example", pk=103), start=date(2015, 1, 5))
     make_position(jo, title="Practice Manager", team=make_team("Management"))
     leave_terms.set_contract_terms(None, make_contract(jo, management, D("37.5"), pk=44), "own", D("27"), [(10, D("30"))])
+    sick_pay.set_steps(None, Contract.objects.get(pk=44), [(0, D("1"), D("1")), (5, D("6"), D("6"))])
 
     riley = make_employment(make_employee("Riley", "Chen", "riley@practice.example", pk=104), start=date(2026, 8, 5))
     make_position(riley, title="GP Trainee", team=gps)

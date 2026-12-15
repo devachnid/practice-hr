@@ -389,6 +389,40 @@ and editing them corrects them for the whole contract. **Terms that change
 from a date are a new contract from that date**: end the old one the day
 before, as for any other contractual change.
 
+### Sick pay
+
+Each row of the Contracts table also shows the contract's sick pay scheme,
+with a **Change sick pay** link to the same page as the leave terms. The
+scheme is entered as the contract words it: one row for each length of
+service, with the **months on full pay** and then the **months on half
+pay**.
+
+| From (complete years of service) | Months on full pay | Months on half pay |
+|---|---|---|
+| 0 | 1 | 1 |
+| 1 | 2 | 2 |
+| 5 | 6 | 6 |
+
+- The row for **0** years is what applies from the first day. A scheme that
+  gives nothing in the first year has no row for 0.
+- Months are from 0 to 24, to two decimal places, and two rows cannot start
+  from the same number of years.
+- Schemes differ from person to person, so there is no usual scheme on a
+  contract type: each contract has its own.
+- **A contract added to the same employment starts with the scheme of the
+  one before it**, because the scheme is the person's and does not change
+  with their hours. Check it, and change it there if the new contract's
+  wording differs.
+- An empty table means sick pay is not tracked for this person.
+
+Nothing in Practice HR does arithmetic with the scheme and no amount of pay
+is worked out anywhere. AMG Shift Central reads it at its next sync, turns
+the months into working days on the person's working week, counts their
+sickness over a rolling 12 months, and shows the person and their manager
+how many days of full and half pay are left and when only statutory sick
+pay applies. Service is counted from the employment's **Start date**, as it
+is for the leave steps. Every change to a scheme is in the audit trail.
+
 ### The one-unit-at-a-time rule
 
 **An employment cannot hold contracts in two different units at once.** A

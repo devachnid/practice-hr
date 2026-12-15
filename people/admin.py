@@ -23,10 +23,10 @@ from accounts.mail import send_password_link
 from accounts.services import logins
 from people import admin_forms
 from people.models.pattern import WEEKDAYS
-from people.models import (AuditEntry, Contract, ContractLeaveStep, ContractType, ContractTypeLeaveStep,
+from people.models import (AuditEntry, Contract, ContractLeaveStep, ContractSickPayStep, ContractType, ContractTypeLeaveStep,
                            EmergencyContact, Employee, Employment, PatternDay, PayRecord, Position,
                            PositionTitle, Team, WorkingPattern)
-from people.services import access, audit, contracts, employees, employments, leave_terms, pay, positions
+from people.services import access, audit, contracts, employees, employments, leave_terms, pay, positions, sick_pay
 from registers.models import Registration
 
 
@@ -420,7 +420,7 @@ class ContractInline(TabularInline):
     formset = admin_forms.ContractInlineFormSet
     extra = 0
     can_delete = False
-    readonly_fields = ("leave_terms_in_force", "entered_wrongly")
+    readonly_fields = ("leave_terms_in_force", "sick_pay_in_force", "entered_wrongly")
 
     @admin.display(description="Entered wrongly?")
     def entered_wrongly(self, obj):
@@ -431,6 +431,13 @@ class ContractInline(TabularInline):
         if obj is None or obj.pk is None:
             return "Usual for the contract type. Save, then use Change leave terms to give this contract its own."
         return format_html('{}<br><a href="{}">Change leave terms</a>', leave_terms.describe(obj),
+                           reverse("admin:people_contract_change", args=[obj.pk]))
+
+    @admin.display(description="Sick pay")
+    def sick_pay_in_force(self, obj):
+        if obj is None or obj.pk is None:
+            return "Save, then use Change sick pay to enter this contract's scheme."
+        return format_html('{}<br><a href="{}">Change sick pay</a>', sick_pay.describe(obj),
                            reverse("admin:people_contract_change", args=[obj.pk]))
 
 
@@ -747,16 +754,26 @@ class ContractLeaveStepInline(TabularInline):
     verbose_name_plural = STEPS_TITLE + " (Own terms only)"
 
 
+class ContractSickPayStepInline(TabularInline):
+    model = ContractSickPayStep
+    formset = admin_forms.SickPayStepFormSet
+    extra = 0
+    verbose_name = "step"
+    verbose_name_plural = "Sick pay: months on full pay, then on half pay, by length of service"
+    template_before = "people/admin/sick_pay_help.html"
+
+
 @admin.register(Contract)
 class ContractAdmin(ModelAdmin):
     """A contract's own page, reached from the Contracts table on its
-    employment. Only the leave terms change here: contracts are added and
-    ended on the employment page, and nothing else about one is edited."""
+    employment. Only the leave terms and the sick pay scheme change here:
+    contracts are added and ended on the employment page, and nothing else
+    about one is edited."""
     form = admin_forms.ContractTermsForm
     CONTRACT = ("employment", "contract_type", "basis", "from_date", "to_date", "weekly_amount", "notes")
     fields = (*CONTRACT, "leave_terms_in_force", "leave_terms", "leave_base")
     readonly_fields = (*CONTRACT, "leave_terms_in_force")
-    inlines = [ContractLeaveStepInline]
+    inlines = [ContractLeaveStepInline, ContractSickPayStepInline]
     list_display = ("employment", "contract_type", "from_date", "to_date", "weekly_amount", "leave_terms")
     list_select_related = ("employment__employee", "contract_type")
 
@@ -782,6 +799,13 @@ class ContractAdmin(ModelAdmin):
         return super().get_form(request, obj, change=change, **kwargs)
 
     def save_formset(self, request, form, formset, change):
+        if formset.model is ContractSickPayStep:
+            formset.save(commit=False)
+            try:
+                sick_pay.set_steps(request.user, Contract.objects.get(pk=form.instance.pk), admin_forms.sick_pay_steps_of(formset))
+            except ValidationError as e:    # SickPayStepFormSet has run the same check: a backstop
+                messages.error(request, "; ".join(e.messages))
+            return
         if formset.model is not ContractLeaveStep:
             return super().save_formset(request, form, formset, change)
         formset.save(commit=False)

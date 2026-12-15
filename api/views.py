@@ -18,7 +18,9 @@ GET /api/v1/people
             "from": "2025-06-01", "to": null,
             "weekly_amount": "22.50", "full_time_weekly": "37.50",
             "leave": {"base": "22.00",             # null when allowances are not worked out
-                      "steps": [{"after_years": 1, "total": "23.00"}]}
+                      "steps": [{"after_years": 1, "total": "23.00"}]},
+            "sick_pay": [{"after_years": 0, "full_months": "1.00", "half_months": "1.00"},   # [] when none is entered
+                         {"after_years": 5, "full_months": "6.00", "half_months": "6.00"}]
         }],
         "patterns": [...]              # the person's working patterns, as /patterns sends them
     }]}
@@ -71,7 +73,7 @@ from absence import elsewhere
 from absence.models import Absence
 from api.auth import token_required
 from people.models import Employee, WorkingPattern
-from people.services import contracts, employments, leave_terms, positions
+from people.services import contracts, employments, leave_terms, positions, sick_pay
 
 
 def _iso(d):
@@ -91,6 +93,8 @@ def _contract(c):
         "leave": None if terms is None else {
             "base": str(terms["base"]),
             "steps": [{"after_years": years, "total": str(total)} for years, total in terms["steps"]]},
+        "sick_pay": [{"after_years": years, "full_months": str(full), "half_months": str(half)}
+                     for years, full, half in sick_pay.steps(c)],
     }
 
 
@@ -121,7 +125,7 @@ def people(request):
             "employment": {"start": _iso(emp.start_date), "end": _iso(emp.end_date)},
             "positions": [{"title": p.title.name, "team": p.team.name} for p in positions.on(emp, on)],
             "contracts": [_contract(c) for c in emp.contracts.select_related("contract_type")
-                          .prefetch_related("leave_steps", "contract_type__leave_steps")],
+                          .prefetch_related("leave_steps", "contract_type__leave_steps", "sick_pay_steps")],
             "patterns": _patterns(e),
         })
     return JsonResponse({"people": out})

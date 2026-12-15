@@ -377,6 +377,24 @@ leave terms and putting right a mistake (see
 contracts only end; add a new row for a change. If the row was entered
 wrongly, use Correct a mistake beside it."
 
+### How to enter someone's sick pay
+
+Sick pay schemes differ from person to person, so each is entered on the
+person's contract, in the words of the contract.
+
+1. Under **People**, open **Employments** and open their current employment.
+2. In **Contracts**, choose **Change sick pay** beside the contract.
+3. In the sick pay table add a row for each length of service: the complete
+   years of service it starts from (0 for the first day), the months on full
+   pay and the months on half pay.
+4. Choose **Save**.
+
+AMG Shift Central picks the scheme up at its next sync. It turns the months
+into working days on the person's working week, counts their sickness over a
+rolling 12 months, and shows them and their manager how many days on full
+and half pay are left. It does not work out any amount of pay, and statutory
+sick pay stays with the payroll bureau.
+
 ### How to change someone's hours
 
 1. Under **People**, open **Employments** and open their current employment.
@@ -388,6 +406,9 @@ wrongly, use Correct a mistake beside it."
 The new contract takes the usual leave terms for its type. If the old
 contract had its own terms, set them again on the new one (**Change leave
 terms** beside it).
+
+The new contract starts with the old one's sick pay scheme, so there is
+nothing to re-enter unless the scheme itself has changed.
 
 Where leave is held in Practice HR, their entitlement is recalculated as soon
 as you save the new contract. Where it is held in AMG Shift Central, Shift

@@ -89,7 +89,8 @@ def test_the_employment_page_shows_each_contracts_terms_with_a_link(admin_client
 
 
 def _contract_post(mode, base, *rows, initial=0):
-    return {"leave_terms": mode, "leave_base": base, "_save": "Save", **_steps(*rows, initial=initial)}
+    return {"leave_terms": mode, "leave_base": base, "_save": "Save", **_steps(*rows, initial=initial),
+            "sick_pay_steps-TOTAL_FORMS": 0, "sick_pay_steps-INITIAL_FORMS": 0}
 
 
 def test_the_contract_page_sets_own_terms_and_returns_to_the_employment(admin_client, hr_admin):
