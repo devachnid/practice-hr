@@ -288,6 +288,50 @@ def test_the_rotas_sign_out_ends_the_session_here_without_a_prompt(capsys, emplo
     assert "_auth_user_id" not in employee_client.session
 
 
+def _sign_out(client, client_id, id_token, to="https://rota.example/accounts/login/"):
+    return client.get("/o/logout/", {"id_token_hint": id_token, "client_id": client_id,
+                                     "post_logout_redirect_uri": to})
+
+
+def test_a_second_app_can_still_sign_out_after_the_first_has(capsys, employee_client,
+                                                             employee_user, client):
+    """Signing out of one app ends the session here and revokes every token
+    the person holds, the other app's ID token among them. When that app
+    then signs out, its hint names a token that is gone. That is an ordinary
+    sign-out, not an error: nobody is signed in here any more, so there is
+    nothing to ask, and the person goes back to the app's login page."""
+    client_id, tokens = _signed_in_flow(capsys, employee_client, employee_user)
+    assert _sign_out(employee_client, client_id, tokens["id_token"]).status_code == 302
+    r = _sign_out(client, client_id, tokens["id_token"])
+    assert r.status_code == 302 and r["Location"].startswith("https://rota.example/accounts/login/")
+
+
+def test_a_spent_token_ends_nobodys_session_without_asking(capsys, employee_client, employee_user):
+    """A hint that no longer names a token is worth nothing: someone still
+    signed in here is asked, as they are with no hint at all."""
+    client_id, tokens = _signed_in_flow(capsys, employee_client, employee_user)
+    _sign_out(employee_client, client_id, tokens["id_token"])
+    employee_client.force_login(employee_user)
+    r = _sign_out(employee_client, client_id, tokens["id_token"])
+    assert r.status_code == 200 and "_auth_user_id" in employee_client.session
+
+
+def test_a_spent_token_still_cannot_send_anyone_elsewhere(capsys, employee_client, employee_user,
+                                                          client):
+    client_id, tokens = _signed_in_flow(capsys, employee_client, employee_user)
+    _sign_out(employee_client, client_id, tokens["id_token"])
+    r = _sign_out(client, client_id, tokens["id_token"], to="https://evil.example/")
+    assert r.status_code == 400 and not r.get("Location", "").startswith("https://evil.example")
+
+
+def test_a_made_up_token_is_treated_the_same(capsys, employee_client, employee_user, client):
+    client_id, _ = _signed_in_flow(capsys, employee_client, employee_user)
+    r = _sign_out(client, client_id, "not.a.token")
+    assert r.status_code == 302 and r["Location"].startswith("https://rota.example/accounts/login/")
+    r = _sign_out(employee_client, client_id, "not.a.token")
+    assert r.status_code == 200 and "_auth_user_id" in employee_client.session
+
+
 def test_a_sign_out_to_an_unregistered_address_is_refused(capsys, employee_client, employee_user):
     client_id, tokens = _signed_in_flow(capsys, employee_client, employee_user)
     r = employee_client.get("/o/logout/", {

@@ -4,6 +4,7 @@ from django.urls import include, path
 from oauth2_provider import views as oauth2_views
 from oauth2_provider.urls import oidc_urlpatterns
 
+from accounts.oidc import LogoutView
 from config.views import home
 
 # The provider's endpoints, and nothing else django-oauth-toolkit ships.
@@ -12,8 +13,10 @@ from config.views import home
 # authorized-token views, introspection, device flow, dynamic client
 # registration and metadata. Clients are registered only by
 # register_oidc_client, on the server; nobody registers one over the web.
-# oidc_urlpatterns is discovery, the JWKS, userinfo and RP-initiated logout.
+# oidc_urlpatterns is discovery, the JWKS, userinfo and RP-initiated logout;
+# logout is ours (accounts/oidc.py), listed first so it is the one that answers.
 oauth2_urlpatterns = [
+    path("logout/", LogoutView.as_view(), name="rp-initiated-logout"),
     path("authorize/", oauth2_views.AuthorizationView.as_view(), name="authorize"),
     path("token/", oauth2_views.TokenView.as_view(), name="token"),
     path("revoke_token/", oauth2_views.RevokeTokenView.as_view(), name="revoke-token"),
