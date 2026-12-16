@@ -219,7 +219,7 @@ An employment is one spell of working at the practice. Someone who leaves
 and comes back gets a second one.
 
 1. Under **People**, open **Employments** and choose **+** (Add employment).
-2. Choose the **Employee** and the **Start date**. Set **Continuous service date** only if their service counts from earlier (for example, from another NHS post). Where leave is held in Practice HR, longer service can give more leave and is counted from this date; where it is held in AMG Shift Central, service steps count from the **Start date**.
+2. Choose the **Employee** and the **Start date**. Set **Continuous service date** only if their service counts from earlier (for example, from another NHS post). Where leave is held in Practice HR, longer service can give more leave and is counted from this date; where it is held in AMG Shift Central, leave steps count from the **Start date**. Sick pay steps count from this date either way (see [How to enter someone's sick pay](#how-to-enter-someones-sick-pay)).
 3. In the **Positions** section, add a row: choose the **Title** from the list (it is the list under **People**, **Position titles**: if their title is not there, add it there first), then the **Team**, **Line manager**, tick **Primary**, and the **From date**. The line manager of the primary position is the person who decides their requests. Leave **Line manager** blank for someone whose requests should go to the HR admins.
 4. In the **Contracts** section, add a row: **Contract type**, **Basis** (Permanent or Fixed term), **From date**, and **Weekly amount** (hours, or sessions for GPs). A fixed-term contract needs a **To date**.
 5. Choose **Save**.
