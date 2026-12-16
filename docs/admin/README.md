@@ -15,7 +15,7 @@ there.
 | [Year end](year-end.md) | What the nightly closes at the end of a leave year: carry cap, expiry, TOIL, leavers' debts; running it by hand; reversing a line |
 | [Payroll changes report](payroll.md) | The monthly spreadsheet for the payroll bureau: what each sheet holds, which absence types reach it, spanning months, leaver balances, where the files live |
 | [Compliance](compliance.md) | Check types and the titles that need them, recording a check, what each status means, asking the person for evidence, professional registrations and the register lookups, training courses, records, sessions and the matrix, the DBS rule on not storing certificates, stored files and who can open them, policies and signatures, starter and leaver checklists, reminders, the Compliance card and tab, retention of checks, files, signatures and training records |
-| [The read API](api.md) | The three JSON endpoints the rota and AMG Shift Central poll, the token in `HR_API_TOKENS`, and the shapes they return, contracts and leave terms included |
+| [The read API](api.md) | The three JSON endpoints the rota and AMG Shift Central poll, the token in `HR_API_TOKENS`, and the shapes they return, contracts, leave terms and sick pay schemes included |
 | [Login accounts and signing in](sign-in.md) | Login accounts, admin status, passkeys, invitations, nightly housekeeping, the OpenID Connect provider and who is an admin of each app, and migrating the rota's logins |
 
 ## The mental model

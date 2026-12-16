@@ -2,8 +2,9 @@
 
 Three read-only JSON endpoints under `/api/v1/` that the rota and AMG Shift
 Central poll for people, working patterns and absences. Besides names and
-when people are away, the people feed carries each person's contracts (dates
-and weekly amount) and the leave terms in force, for leavers too, and every
+when people are away, the people feed carries each person's continuous service date and contracts
+(dates, weekly amount, the leave terms in force and the sick pay scheme), for
+leavers too, and every
 token in `HR_API_TOKENS` can read all of it. Nothing here is written to, and
 nothing is pushed: the clients ask. Sign-in for the rota's users is separate
 (the [OpenID Connect provider](sign-in.md#the-openid-connect-provider)).
@@ -74,14 +75,17 @@ there is one, otherwise the latest.
         "email": "sam@practice.example",
         "contract_type": "Reception" | null,
         "unit": "hours" | "sessions" | null,
-        "employment": {"start": "2026-04-01", "end": null},
+        "employment": {"start": "2026-04-01", "end": null,
+                       "continuous_service": "2024-09-02"},
         "positions": [{"title": "Receptionist", "team": "Reception"}],
         "contracts": [{
             "id": 41, "contract_type": "Reception", "unit": "hours",
             "from": "2025-06-01", "to": null,
             "weekly_amount": "22.50", "full_time_weekly": "37.50",
             "leave": {"base": "22.00",
-                      "steps": [{"after_years": 1, "total": "23.00"}]} | null
+                      "steps": [{"after_years": 1, "total": "23.00"}]} | null,
+            "sick_pay": [{"after_years": 0, "full_months": "1.00", "half_months": "1.00"},
+                         {"after_years": 5, "full_months": "6.00", "half_months": "6.00"}]
         }],
         "patterns": [{
             "effective_from": "2026-04-01",
@@ -98,6 +102,16 @@ when the contract's allowances are not worked out. `base` and each `total`
 are days a year for an hours contract and weeks a year for a sessions one;
 amounts are strings with two decimal places. AMG Shift Central works leave
 allowances out from this field.
+
+`sick_pay` is the contract's [sick pay scheme](people.md#sick-pay), one entry
+for each length of service, lowest first: the complete years of service it
+applies from, then the months on full pay and the months on half pay, as
+strings with two decimal places. It is an empty list when no scheme is
+entered, and sick pay is then not tracked for that contract.
+`employment.continuous_service` is the employment's
+[Continuous service date](people.md#continuous-service-date), which is the
+date those years are counted from. AMG Shift Central tracks full and half
+pay from the two; no amount of pay is in the feed.
 
 `patterns` is the person's [working patterns](people.md#working-pattern),
 exactly as [`/patterns`](#get-apiv1patternsemployeeid) sends them for that

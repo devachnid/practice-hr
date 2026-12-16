@@ -200,9 +200,13 @@ leave policies this is what service length is reckoned from, not the start
 date, so it is the field to set when reckonable service carries over from an earlier NHS post or an earlier
 spell here. Leaving it blank on a returner or a transfer understates their
 service; a report that tiers on service length (annual leave entitlement,
-long-service pay points) will get the tier wrong. Only Practice HR's own
-leave policies read it: Shift Central's [service steps](#usual-annual-leave-a-year--service-steps)
-count from the Start date.
+long-service pay points) will get the tier wrong.
+
+It is sent to AMG Shift Central in the people feed, which counts the steps of
+a [sick pay scheme](#sick-pay) from it, so a date left blank or wrong also
+gives someone the wrong step of full and half pay. Shift Central's leave
+[service steps](#usual-annual-leave-a-year--service-steps) are the exception:
+they count from the Start date.
 
 ## Position
 
@@ -312,8 +316,8 @@ The annual leave a contract of this type usually carries: **days a year for
 an hours type, weeks a year for a sessions type**. The steps table beneath
 it says how that grows with service: "after 1 complete year the total
 becomes 23". For these steps Shift Central counts complete years from the
-employment's Start date; the Continuous service date is not sent to it and
-does not change a step. A step takes effect on the anniversary that reaches
+employment's Start date; the Continuous service date does not change a leave
+step (Shift Central uses it only for [sick pay](#sick-pay)). A step takes effect on the anniversary that reaches
 it, part-way through the leave year: Shift Central shares that year between
 the two figures.
 
