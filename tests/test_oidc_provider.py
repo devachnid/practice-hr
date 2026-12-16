@@ -321,7 +321,7 @@ def test_a_spent_token_still_cannot_send_anyone_elsewhere(capsys, employee_clien
     client_id, tokens = _signed_in_flow(capsys, employee_client, employee_user)
     _sign_out(employee_client, client_id, tokens["id_token"])
     r = _sign_out(client, client_id, tokens["id_token"], to="https://evil.example/")
-    assert r.status_code == 400 and not r.get("Location", "").startswith("https://evil.example")
+    assert r.status_code == 400 and "Location" not in r
 
 
 def test_a_made_up_token_is_treated_the_same(capsys, employee_client, employee_user, client):
