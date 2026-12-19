@@ -156,6 +156,12 @@ def navigation(request):
                       permission=is_superuser),
         ]},
     ]
+    if settings.HELP_URL:
+        groups.append({"title": "Help", "separator": True, "items": [
+            # Never "active": unfold compares the link's path ("/") with the
+            # page's, which every admin page would match.
+            {**_item("Staff help site", "help", settings.HELP_URL), "active": False},
+        ]})
     if is_superuser(request):
         # The login lockout's record (docs/admin/sign-in.md), as in the rota.
         groups.append({"title": "System", "separator": True, "items": [

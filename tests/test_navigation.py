@@ -75,3 +75,30 @@ def test_the_mobile_tab_bar_holds_at_most_five_items(employee_user, admin_client
         sheet = tabbar.split('<div class="tabbar-sheet">')[1]
         assert 'href="/absence/calendar/"' in sheet and 'href="/absence/balances/"' in sheet
         assert "Policies" not in outside_sheet and 'href="/documents/policies/"' in sheet
+
+
+def test_help_opens_the_help_site_in_a_new_tab(employee_client, employee_user, settings):
+    settings.HELP_URL = "https://help.example.org/"
+    _employee(employee_user)
+    desktop, tabbar = _split(employee_client.get("/absence/mine/").content.decode())
+    assert 'href="https://help.example.org/" class="nav-link" target="_blank" rel="noopener"' in desktop
+    sheet = tabbar.split('<div class="tabbar-sheet">')[1]
+    assert 'href="https://help.example.org/" class="tabbar-link" target="_blank" rel="noopener"' in sheet
+
+
+def test_no_help_link_when_the_setting_is_empty(employee_client, employee_user, settings):
+    settings.HELP_URL = ""
+    _employee(employee_user)
+    body = employee_client.get("/absence/mine/").content.decode()
+    assert "opens in a new tab" not in body
+
+
+def test_the_admin_sidebar_links_to_the_help_site(admin_client, db, settings):
+    settings.HELP_URL = "https://help.example.org/"
+    body = admin_client.get("/admin/").content.decode()
+    assert "Staff help site" in body and 'href="https://help.example.org/"' in body
+    # Not drawn as the current page: unfold would match its path, "/", everywhere.
+    classes = re.search(r'<a href="https://help\.example\.org/" class="([^"]*)"', body).group(1)
+    assert "active" not in classes.split()
+    settings.HELP_URL = ""
+    assert "Staff help site" not in admin_client.get("/admin/").content.decode()

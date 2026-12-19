@@ -109,6 +109,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "people.context_processors.roles",
                 "accounts.context_processors.signed_in_recently",
+                "accounts.context_processors.help_link",
                 "onboarding.context_processors.pre_start",
             ],
             # hr/ is admin-site wiring, not an installed app (see hr/admin_site.py's
@@ -171,6 +172,10 @@ SITE_URL = os.environ.get("SITE_URL", "/")
 # switches this app's own leave off (absence/elsewhere.py says what that
 # covers) and the navigation links there instead. Unset, leave is here.
 SHIFT_CENTRAL_URL = os.environ.get("SHIFT_CENTRAL_URL", "").strip().rstrip("/")
+
+# The staff help site, linked as Help in the menus and the admin's sidebar.
+# Set it empty to hide the links.
+HELP_URL = os.environ.get("HELP_URL", "https://help.ashgrovemedicalgroup.app/").strip()
 
 # The admin's chrome. Plain values and dotted paths only — unfold resolves
 # the paths per request, so hr.admin_site is never imported here.
