@@ -1,5 +1,7 @@
 # Practice HR: a guide for line managers
 
+> **Line managers: start with the [help site's line manager page](https://help.ashgrovemedicalgroup.app/roles/line-manager/).** It has step-by-step guides with pictures for Practice HR and AMG Shift Central, checked against both apps in December 2026. Where it and this guide differ, follow the help site.
+
 This guide is for anyone who has people reporting to them. You count as a
 line manager in Practice HR when HR has named you as someone's line manager.
 There is nothing else to switch on: from that day you see **My team** in the menu,
