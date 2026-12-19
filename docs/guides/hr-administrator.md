@@ -1,5 +1,7 @@
 # Practice HR: a guide for HR administrators
 
+> **HR admins: start with the [help site's HR manager page](https://help.ashgrovemedicalgroup.app/roles/hr-manager/).** It has step-by-step guides with pictures for Practice HR and AMG Shift Central, checked against both apps in December 2026. Where it and this guide differ, follow the help site.
+
 This guide is for the people who run Practice HR for the practice. That
 means setting staff up, keeping their jobs and hours up to date, looking
 after leave rules, keeping track of checks, policies and starter and
